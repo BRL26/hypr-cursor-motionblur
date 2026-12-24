@@ -35,6 +35,7 @@
 #include <cmath>
 #include <cstdint>
 #include <deque>
+#include <numbers>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -51,7 +52,8 @@ static CFunctionHook* g_pAddPassHook = nullptr;
 static CFunctionHook* g_pWarpToHook  = nullptr;
 
 namespace {
-    constexpr int MAX_SAMPLES = 64;
+    constexpr int    MAX_SAMPLES = 64;
+    constexpr double TWO_PI      = 2.0 * std::numbers::pi;
 
     struct SConfig {
         SP<Config::Values::CBoolValue> enabled;
@@ -598,6 +600,9 @@ void main() {
                 s.hotspot = {0, 0};
             if (!std::isfinite(s.rotation))
                 s.rotation = 0;
+            // rotate mode's raw angle flips by +-2pi across horizontal; keep
+            // all snapshots in one branch so interpolation cannot spin.
+            s.rotation = std::remainder(s.rotation, TWO_PI);
             if (!std::isfinite(s.stretchAngle))
                 s.stretchAngle = 0;
             if (!finiteVec(s.stretchMag) || s.stretchMag.x <= 0.01 || s.stretchMag.y <= 0.01)
@@ -684,7 +689,8 @@ void main() {
             r.boxPos       = A.boxPos + (B.boxPos - A.boxPos) * k;
             r.boxSize      = A.boxSize + (B.boxSize - A.boxSize) * k;
             r.hotspot      = A.hotspot + (B.hotspot - A.hotspot) * k;
-            r.rotation     = A.rotation + (B.rotation - A.rotation) * k;
+            // shortest arc, so a +-pi wrap between snapshots is not a 2pi spin
+            r.rotation     = A.rotation + std::remainder(B.rotation - A.rotation, TWO_PI) * k;
             r.stretchAngle = A.stretchAngle + (B.stretchAngle - A.stretchAngle) * k;
             r.stretchMag   = A.stretchMag + (B.stretchMag - A.stretchMag) * k;
             return r;

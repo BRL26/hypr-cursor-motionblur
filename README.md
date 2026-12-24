@@ -16,6 +16,10 @@ GitHub: https://github.com/BRL26/hypr-cursor-motionblur
   `CCursorPassElement` that `hypr-dynamic-cursors` adds for software cursors.
 - Reads the live cursor pass data (texture, box position/size, hotspot,
   rotation, stretch, nearest) and records transform snapshots every frame.
+  Rotation is wrapped to [-pi, pi] and interpolated along the shortest arc,
+  so dynamic-cursors' rotate mode (whose raw angle flips by +-2pi when the
+  trailing stick crosses horizontal) cannot spin the trail through a full
+  turn inside one frame.
 - Hooks `Pointer::CPointerManager::warpTo` to record the actual pointer path at
   input-event rate.
 - Each frame builds `samples` sub-frame transforms across the last `shutter_ms`
